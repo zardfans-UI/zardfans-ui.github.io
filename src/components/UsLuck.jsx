@@ -1,113 +1,281 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useLang } from '../LangContext.jsx'
 import './UsLuck.css'
 
 const screens = [
-  ['screen-login.png', 'LOGIN · 登录方式'],
-  ['screen-red-lobby.png', 'LOBBY · 红色大厅'],
-  ['screen-green-lobby.png', 'LOBBY · 绿色大厅'],
-  ['screen-store.png', 'STORE · 充值商城'],
-  ['screen-redeem-locked.png', 'REDEEM · 兑换窗口｜未解锁'],
-  ['screen-redeem-unlocked.png', 'REDEEM · 兑换窗口｜解锁后'],
-  ['screen-activity.png', 'ACTIVITY · 活动中心'],
-  ['screen-profile.png', 'PROFILE · 我的'],
+  ['login', '登录页', '登入頁', 'Sign in'],
+  ['red-lobby', '红色大厅', '紅色大廳', 'Red lobby'],
+  ['green-lobby', '绿色大厅', '綠色大廳', 'Green lobby'],
+  ['store', '商城', '商城', 'Store'],
+  ['redeem-locked', '兑换未解锁', '兌換未解鎖', 'Redeem · Locked'],
+  ['redeem-unlocked', '兑换解锁后', '兌換解鎖後', 'Redeem · Unlocked'],
+  ['activity', '活动页', '活動頁', 'Events'],
+  ['profile', '我的', '我的', 'Profile'],
 ]
+
+const copy = {
+  zh: {
+    lead: '美国 Slot 游戏平台视觉升级',
+    brief: '项目概览',
+    intro: 'US LUCK 是一款面向美国玩家的社交游戏 App。这次改版中，我保留了原有的双币玩法，重新设计了游戏大厅、商城和兑换流程中的视觉层级。',
+    theme: '双币大厅',
+    themeText: '切换币种时，余额、选中的分类和底部导航同步换色。游戏和入口留在原位，玩家可以接着浏览。',
+    gc: '游戏金币', sc: '可兑换奖励',
+    compare: '改版对比',
+    tabs: ['游戏大厅', '活动页', '我的'],
+    changes: [
+      ['让游戏封面更突出', '旧版的红色底纹、金色描边和游戏插画都很抢眼。新版把背景压暗，去掉卡片外框，拉开封面间距，只在选中项和关键入口保留高亮。'],
+      ['用按钮区分活动状态', '旧版活动按钮统一写着「领取」。新版用不同的颜色和文字区分去参与、进行中、可领取和已领取，玩家在列表里就知道哪些奖励可以领。'],
+      ['把功能名称放在同一位置', '旧版图标和文字叠在一起，装饰容易遮住名称。新版把名称统一放在左下角，插画移到右上角，左右两列可以逐行扫读。'],
+    ],
+    before: '旧版', after: '新版', gallery: '核心页面', map: '完整页面',
+    enlarge: '点击图片放大', zoom: '放大细节', fit: '适应屏幕',
+  },
+  zhHant: {
+    lead: '美國 Slot 遊戲平台視覺升級',
+    brief: '專案概覽',
+    intro: 'US LUCK 是一款面向美國玩家的社交遊戲 App。這次改版中，我保留了原有的雙幣玩法，重新設計了遊戲大廳、商城和兌換流程中的視覺層級。',
+    theme: '雙幣大廳',
+    themeText: '切換幣別時，餘額、選取的分類與底部導覽同步換色。遊戲和入口留在原位，玩家可以接著瀏覽。',
+    gc: '遊戲金幣', sc: '可兌換獎勵',
+    compare: '改版對比',
+    tabs: ['遊戲大廳', '活動頁', '我的'],
+    changes: [
+      ['讓遊戲封面更突出', '舊版的紅色底紋、金色描邊和遊戲插畫都很搶眼。新版把背景壓暗，去掉卡片外框，拉開封面間距，只在選取項目和關鍵入口保留高亮。'],
+      ['用按鈕區分活動狀態', '舊版活動按鈕統一寫著「領取」。新版用不同的顏色和文字區分去參與、進行中、可領取和已領取，玩家在列表裡就知道哪些獎勵可以領。'],
+      ['把功能名稱放在同一位置', '舊版圖示和文字疊在一起，裝飾容易遮住名稱。新版把名稱統一放在左下角，插畫移到右上角，左右兩欄可以逐行掃讀。'],
+    ],
+    before: '舊版', after: '新版', gallery: '核心頁面', map: '完整頁面',
+    enlarge: '點擊圖片放大', zoom: '放大細節', fit: '適應螢幕',
+  },
+  en: {
+    lead: 'A visual refresh for a US slots app',
+    brief: 'Overview',
+    intro: 'US LUCK is a social slots app for US players. I kept the familiar lobby and two currencies, and redesigned how players browse games, check their balance and track rewards.',
+    theme: 'Two currencies',
+    themeText: 'The balance, selected category and navigation change color together. Games stay in place so players can pick up where they left off.',
+    gc: 'Play credits', sc: 'Redeemable rewards',
+    compare: 'Before & after',
+    tabs: ['Lobby', 'Events', 'Profile'],
+    changes: [
+      ['Give the artwork room', 'Red textures and gold frames competed with the game covers. A darker backdrop and wider gaps let the artwork stand out. Highlights now mark selected controls and key actions.'],
+      ['Show progress on the button', 'Every event used to say “Claim”. Now the button shows whether players can join, have started, can claim a reward or have already collected it.'],
+      ['Line up the labels', 'Icons used to overlap the names of shortcuts. Each name now sits in the lower left, opposite the illustration, so players can scan both columns.'],
+    ],
+    before: 'Before', after: 'After', gallery: 'Key screens', map: 'All screens',
+    enlarge: 'Click to enlarge', zoom: 'Zoom in', fit: 'Fit to screen',
+  },
+}
+
+const number = i => String(i).padStart(2, '0')
+const comparisons = [
+  ['06', 1],
+  ['05', 6],
+  ['04', 7],
+]
+
+function Heading({ n, title, subtitle }) {
+  const { lang } = useLang()
+  return (
+    <div className="ul-heading">
+      <span className="ul-eyebrow" aria-hidden="true">
+        <b>{n}</b>{lang !== 'en' && subtitle}
+      </span>
+      <h4>{title}</h4>
+    </div>
+  )
+}
+
+function Viewer({ slides, initial, onClose, labels }) {
+  const { t } = useLang()
+  const [index, setIndex] = useState(initial)
+  const [zoom, setZoom] = useState(false)
+  const dialog = useRef(null)
+  const frame = useRef(null)
+  const slide = slides[index]
+  const multiple = slides.length > 1
+  const step = delta => {
+    setZoom(false)
+    setIndex(i => (i + delta + slides.length) % slides.length)
+  }
+
+  useLayoutEffect(() => {
+    const modal = dialog.current
+    const trigger = document.activeElement
+    const previous = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    modal.showModal()
+    return () => {
+      modal.close()
+      document.body.style.overflow = previous
+      trigger?.focus({ preventScroll: true })
+    }
+  }, [])
+
+  useLayoutEffect(() => {
+    frame.current.scrollTo(0, 0)
+  }, [index, zoom])
+
+  return (
+    <dialog
+      ref={dialog}
+      className="lightbox ul-viewer"
+      aria-label={slide.label}
+      onCancel={onClose}
+      onClick={event => {
+        if (event.target === event.currentTarget) onClose()
+      }}
+      onKeyDown={event => {
+        if (multiple && event.key === 'ArrowLeft') step(-1)
+        if (multiple && event.key === 'ArrowRight') step(1)
+      }}
+    >
+      <div className="ul-viewport" ref={frame} onClick={event => {
+        if (event.target === event.currentTarget) onClose()
+      }}>
+        <button
+          className={`ul-image ${slide.map ? 'ul-map' : ''} ${zoom ? 'is-zoomed' : ''}`}
+          aria-label={`${slide.label} · ${zoom ? labels.fit : labels.zoom}`}
+          onClick={() => setZoom(!zoom)}
+        >
+          <img src={slide.src} alt={slide.label} />
+        </button>
+      </div>
+      <button className="lb-close" aria-label={t.ui.lightbox.close} onClick={onClose}>✕</button>
+      {multiple && <>
+        <button className="lb-nav lb-prev" aria-label={t.ui.lightbox.prev} onClick={() => step(-1)}>←</button>
+        <button className="lb-nav lb-next" aria-label={t.ui.lightbox.next} onClick={() => step(1)}>→</button>
+      </>}
+      <div className="ul-counter" aria-live="polite">
+        {multiple && <span>{number(index + 1)} / {number(slides.length)}</span>}
+        {slide.label}
+        <button onClick={() => setZoom(!zoom)}>{zoom ? labels.fit : labels.zoom}</button>
+      </div>
+    </dialog>
+  )
+}
 
 export default function UsLuck() {
   const { lang } = useLang()
-  const [active, setActive] = useState(null)
-  const close = useCallback(() => setActive(null), [])
-  const prev = useCallback(() => setActive((i) => (i > 0 ? i - 1 : screens.length - 1)), [])
-  const next = useCallback(() => setActive((i) => (i < screens.length - 1 ? i + 1 : 0)), [])
+  const c = copy[lang]
+  const [selected, setSelected] = useState(0)
+  const [viewer, setViewer] = useState(null)
+  const pages = screens.map(([name, zh, zhHant, en]) => ({
+    src: `/usluck/screen-${name}.png`, height: 2436, label: { zh, zhHant, en }[lang],
+  }))
+  const [oldId, newIndex] = comparisons[selected]
+  const pair = [
+    { src: `/usluck/old-${oldId}-1.jpg`, label: c.before, height: 1400 },
+    { ...pages[newIndex], label: c.after },
+  ]
+  const map = { src: '/usluck/gc-overview-1.jpg', label: c.map, map: true }
+  const open = (slides, initial) => setViewer({ slides, initial })
+
+  // This part of the portfolio mounts after the browser's initial hash lookup.
   useEffect(() => {
-    if (active === null) return undefined
-    const onKey = (e) => {
-      if (e.key === 'Escape') close()
-      if (e.key === 'ArrowLeft') prev()
-      if (e.key === 'ArrowRight') next()
-    }
-    document.body.style.overflow = 'hidden'
-    window.addEventListener('keydown', onKey)
-    return () => {
-      document.body.style.overflow = ''
-      window.removeEventListener('keydown', onKey)
-    }
-  }, [active, close, prev, next])
-  const en = lang === 'en'
-  const copy = en
-    ? {
-        kicker: 'NEW CASE STUDY · 2026',
-        title: 'US LUCK',
-        lead: 'A dual-currency social casino experience designed for clarity, momentum and trust.',
-        intro: 'The brief',
-        introText: 'US LUCK brings a familiar slot lobby together with a two-balance economy: GC for play and SC for redeemable rewards. The redesign keeps the energy of the category while making every balance, state and next action easy to understand.',
-        system: 'One lobby, two economies',
-        systemText: 'The core challenge was to make GC and SC feel related without making them interchangeable. Distinct color cues, repeated balance placement and explicit state feedback keep the user oriented from lobby to store to redeem.',
-        before: 'From red-only to a flexible visual system',
-        beforeText: 'The previous direction had strong casino energy, but the single red theme made currency states and product hierarchy compete for attention. The new system keeps the red signature and adds a green SC theme, clearer surfaces and stronger spacing rules for a scalable app.',
-        research: 'Research → design decisions',
-        researchText: 'Competitor review across DraftKings Casino, FanDuel Casino, BetMGM, Caesars Palace, Slotomania and Jackpot Party surfaced three recurring expectations: content first, rewards always visible, and transaction states explained before the user commits.',
-        screens: 'Selected screens',
-        systemMap: 'Full product map',
-        open: 'OPEN FULL CASE →',
-      }
-    : {
-        kicker: 'NEW CASE STUDY · 2026',
-        title: 'US LUCK',
-        lead: '面向美国市场的社交娱乐场体验设计：让双货币体系更清晰，让每一次操作更有把握。',
-        intro: '项目概览',
-        introText: 'US LUCK 将熟悉的 Slot 游戏大厅与 GC / SC 双货币体系结合：GC 用于游戏，SC 用于兑换奖励。本次新版升级保留品类需要的热闹氛围，同时把余额、状态和下一步操作放到更容易理解的位置。',
-        system: '一个大厅，两种经济体系',
-        systemText: '核心难题是让 GC 与 SC 保持关联，却不能让用户误以为两者可以互换。通过明确的颜色线索、固定余额位置和完整状态反馈，用户可以从大厅、商城一路顺畅走到兑换。',
-        before: '从单一红版到可扩展视觉系统',
-        beforeText: '旧版有很强的赌场氛围，但单一红色主题让货币状态和产品层级争抢注意力。新版保留红色识别度，同时增加绿色 SC 主题，并用更清晰的层级、卡面和间距规则支撑后续扩展。',
-        research: '竞品研究 → 设计决策',
-        researchText: '对 DraftKings Casino、FanDuel Casino、BetMGM、Caesars Palace、Slotomania 和 Jackpot Party 的研究归纳出三条共性：内容优先展示、奖励入口持续可见、交易状态在提交前就要解释清楚。',
-        screens: '核心页面',
-        systemMap: '完整页面系统',
-        open: '查看完整案例 →',
-      }
+    const id = window.location.hash.slice(1)
+    if (!['works-usluck', 'usluck-screens'].includes(id)) return
+    const frame = requestAnimationFrame(() => {
+      document.getElementById(id)?.scrollIntoView({ behavior: 'instant' })
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [])
 
   return (
-    <article className="usluck-case" id="works-usluck">
-      <div className="usluck-hero">
-        <div className="usluck-hero-copy">
-          <span className="usluck-kicker">{copy.kicker}</span>
-          <h3>{copy.title}</h3>
-          <p>{copy.lead}</p>
-          <div className="usluck-meta"><span>PRODUCT DESIGN</span><span>APP · IOS</span><span>GC / SC</span></div>
+    <article className="usluck-case" id="works-usluck" aria-label="US LUCK">
+      <header className="ul-cover">
+        <div className="ul-cover-copy">
+          <span className="ul-eyebrow ul-credit">Mobile UI Design <b>2026</b></span>
+          <h3><span>US LUCK</span><em>Social Casino</em></h3>
+          <p>{c.lead}</p>
         </div>
-        <div className="usluck-hero-art" aria-label="US LUCK red and green themes">
-          <img src="/usluck/screen-red-lobby.png" alt="US LUCK red theme lobby" />
-          <img src="/usluck/screen-green-lobby.png" alt="US LUCK green SC theme lobby" />
-        </div>
-      </div>
+        <button className="ul-device" onClick={() => open(pages, 1)} aria-label={pages[1].label}>
+          <img src={pages[1].src} width="1125" height="2436" alt="" />
+        </button>
+        <a className="ul-jump" href="#usluck-screens">{c.gallery} <span aria-hidden="true">↓</span></a>
+      </header>
 
-      <div className="usluck-body">
-        <div className="usluck-intro">
-          <div><span className="usluck-index">01</span><h4>{copy.intro}</h4></div>
-          <p>{copy.introText}</p>
+      <section className="ul-brief ul-inset">
+        <div>
+          <img src="/usluck/brand.webp" width="400" height="288" alt="" />
+          <Heading n="01" title={c.brief} subtitle="Overview" />
         </div>
+        <p>{c.intro}</p>
+      </section>
 
-        <div className="usluck-feature">
-          <div className="usluck-feature-copy"><span className="usluck-index">02</span><h4>{copy.system}</h4><p>{copy.systemText}</p></div>
-          <div className="usluck-token-grid"><div className="usluck-token usluck-token--gc"><b>GC</b><span>PLAY CREDITS</span><strong>423,399</strong></div><div className="usluck-token usluck-token--sc"><b>SC</b><span>REDEEMABLE</span><strong>423,399</strong></div></div>
+      <section className="ul-currency ul-inset">
+        <div className="ul-currency-copy">
+          <Heading n="02" title={c.theme} subtitle="Currency modes" />
+          <p>{c.themeText}</p>
         </div>
-
-        <div className="usluck-screens">
-          <div className="usluck-block-head"><div><span className="usluck-index">04</span><h4>{copy.screens}</h4></div><span>08 SCREENS</span></div>
-          <div className="usluck-screen-grid">{screens.map(([src, label], i) => <figure className="usluck-screen" key={src} onClick={() => setActive(i)}><img src={`/usluck/${src}`} alt={label} loading="lazy" /><figcaption><span>{label}</span><b>VIEW LARGE +</b></figcaption></figure>)}</div>
-          <div className="usluck-system-map"><div><span className="usluck-index">04—A</span><h5>{copy.systemMap}</h5></div><img src="/usluck/gc-overview-1.jpg" alt="US LUCK complete GC product page map" loading="lazy" /></div>
+        <div className="ul-tokens">
+          {['gc', 'sc'].map((token, i) => (
+            <button key={token} className={`ul-token ul-${token}`} onClick={() => open(pages, i + 1)}>
+              <span className="ul-coin">
+                <img src={`/usluck/${token}.webp`} alt="" loading="lazy" />
+                <img className="ul-spark" src="/usluck/spark.webp" alt="" loading="lazy" />
+              </span>
+              <b>{token.toUpperCase()}</b>
+              <span>{c[token]}</span>
+              <span className="ul-balance">
+                <img src={pages[i + 1].src} alt={pages[i + 1].label} loading="lazy" />
+              </span>
+            </button>
+          ))}
         </div>
+      </section>
 
-        <div className="usluck-compare">
-          <div className="usluck-compare-copy"><span className="usluck-index">03</span><h4>{copy.before}</h4><p>{copy.beforeText}</p></div>
-          <div className="usluck-compare-pair"><figure><img src="/usluck/old-06-1.jpg" alt="US LUCK previous visual direction" /><figcaption>OLD DIRECTION · RED ONLY</figcaption></figure><i>→</i><figure><img src="/usluck/screen-red-lobby.png" alt="US LUCK redesigned visual direction" /><figcaption>NEW SYSTEM · RED + GREEN</figcaption></figure></div>
+      <section className="ul-compare ul-inset">
+        <div className="ul-compare-text">
+          <Heading n="03" title={c.compare} subtitle="Before & after" />
+          <div className="ul-options" role="group" aria-label={c.compare}>
+            {c.tabs.map((label, i) => (
+              <button key={label} aria-pressed={selected === i} onClick={() => setSelected(i)}>{label}</button>
+            ))}
+          </div>
+          <div aria-live="polite">
+            <h5>{c.changes[selected][0]}</h5>
+            <p>{c.changes[selected][1]}</p>
+          </div>
         </div>
+        <div className="ul-pair">
+          {pair.map((page, i) => (
+            <button key={page.src} className="ul-print" onClick={() => open(pair, i)}>
+              <img src={page.src} alt={c.tabs[selected]} width={i ? 1125 : 647} height={page.height} loading="lazy" />
+              <span className="ul-print-name">{page.label}</span>
+            </button>
+          ))}
+        </div>
+      </section>
 
-        <a className="usluck-figma-link" href="https://www.figma.com/design/QBtYlaYDVVd3ErBAOHlqpQ/US-LUCK?node-id=1-2" target="_blank" rel="noreferrer">{copy.open} <span>↗</span></a>
-      </div>
-      {active !== null && <div className="lightbox usluck-lightbox" onClick={close} role="dialog" aria-modal="true"><button className="lb-close" aria-label="Close" onClick={close}>✕</button><button className="lb-nav lb-prev" aria-label="Previous" onClick={(e) => { e.stopPropagation(); prev() }}>←</button><img src={`/usluck/${screens[active][0]}`} alt={screens[active][1]} onClick={(e) => e.stopPropagation()} /><button className="lb-nav lb-next" aria-label="Next" onClick={(e) => { e.stopPropagation(); next() }}>→</button><span className="lb-counter">{String(active + 1).padStart(2, '0')} / {String(screens.length).padStart(2, '0')}</span></div>}
+      <section className="ul-gallery ul-inset" id="usluck-screens">
+        <div className="ul-headline">
+          <Heading n="04" title={c.gallery} subtitle="Key screens" />
+          <span>{c.enlarge}</span>
+        </div>
+        <div className="ul-grid">
+          {pages.map((page, i) => (
+            <button key={page.src} className="ul-print" onClick={() => open(pages, i)}>
+              <img src={page.src} width="1125" height={page.height} alt="" loading="lazy" />
+              {(i === 3 || i === 4) && (
+                <span className={`ul-detail ${i === 3 ? 'ul-pass' : 'ul-progress'}`} aria-hidden="true">
+                  <img src={`/usluck/${i === 3 ? 'cart' : 'lock'}.webp`} alt="" loading="lazy" />
+                  <span className="ul-detail-crop"><img src={page.src} alt="" loading="lazy" /></span>
+                </span>
+              )}
+              <span className="ul-print-name"><small>{number(i + 1)}</small>{page.label}</span>
+            </button>
+          ))}
+        </div>
+      </section>
+
+      <section className="ul-overview ul-inset">
+        <Heading n="05" title={c.map} subtitle="All screens" />
+        <button className="ul-map" onClick={() => open([map], 0)}>
+          <img src={map.src} width="2400" height="1156" alt={c.map} loading="lazy" />
+        </button>
+      </section>
+      {viewer && <Viewer {...viewer} labels={c} onClose={() => setViewer(null)} />}
     </article>
   )
 }
